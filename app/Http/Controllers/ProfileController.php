@@ -18,7 +18,7 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'status_text' => ['nullable', 'string', 'max:120'],
             'bio' => ['nullable', 'string', 'max:255'],
-            'avatar' => ['nullable', 'image', 'max:4096'],
+            'avatar' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,gif,webp', 'mimetypes:image/jpeg,image/png,image/gif,image/webp'],
         ]);
 
         if ($request->hasFile('avatar')) {

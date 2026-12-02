@@ -60,7 +60,7 @@ class MessageController extends Controller
 
         $otherUsers = $conversation->users()
             ->where('users.id', '!=', $user->id)
-            ->get(['users.id', 'users.name', 'users.last_seen_at', 'users.status_text']);
+            ->get(['users.id', 'users.name', 'users.email', 'users.avatar_path', 'users.last_seen_at', 'users.status_text', 'users.bio']);
 
         $otherLastReadAt = $otherUsers
             ->pluck('pivot.last_read_at')
@@ -75,9 +75,8 @@ class MessageController extends Controller
             ->pluck('id')
             ->all();
 
-        $peerLastSeen = ! $conversation->is_group && $otherUsers->first()
-            ? $otherUsers->first()->lastSeenLabel()
-            : null;
+        $peer = ! $conversation->is_group ? $otherUsers->first() : null;
+        $peerLastSeen = $peer ? $peer->lastSeenLabel() : null;
 
         $typingUsers = $otherUsers
             ->map(fn ($member) => Cache::get("typing:{$conversation->id}:{$member->id}"))
@@ -85,12 +84,19 @@ class MessageController extends Controller
             ->values()
             ->all();
 
+        $callSignals = Cache::pull("call_signals:{$conversation->id}:{$user->id}", []);
+
         return response()->json([
             'messages' => $messages,
             'other_last_read_at' => $otherLastReadAt ? Carbon::parse($otherLastReadAt)->toIso8601String() : null,
             'delivered_ids' => $deliveredIds,
             'peer_last_seen' => $peerLastSeen,
+            'peer_avatar_url' => $peer?->avatarUrl(),
+            'peer_name' => $peer?->name,
+            'peer_status' => $peer?->status_text,
+            'peer_bio' => $peer?->bio,
             'typing_users' => $typingUsers,
+            'call_signals' => $callSignals,
         ]);
     }
 

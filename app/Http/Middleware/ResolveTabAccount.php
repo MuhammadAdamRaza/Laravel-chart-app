@@ -27,6 +27,8 @@ class ResolveTabAccount
                 if ($user) {
                     Auth::onceUsingId($user->id);
                 }
+            } elseif ($request->isMethod('GET') && ! $request->expectsJson() && Auth::check() && ! in_array($targetId, $allowedAccounts, true)) {
+                return redirect()->route('accounts.add');
             }
         }
 

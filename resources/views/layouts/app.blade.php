@@ -40,11 +40,16 @@
         (function () {
             const params = new URLSearchParams(window.location.search);
             const urlAs = params.get('as');
-            if (urlAs) {
-                sessionStorage.setItem('pulsechat_as', urlAs);
-            }
             const tabUserId = urlAs || sessionStorage.getItem('pulsechat_as') || '{{ auth()->id() }}';
             if (!tabUserId) return;
+            sessionStorage.setItem('pulsechat_as', tabUserId);
+
+            if (!urlAs && tabUserId !== '{{ auth()->id() }}') {
+                const u = new URL(window.location.href);
+                u.searchParams.set('as', tabUserId);
+                window.location.replace(u.toString());
+                return;
+            }
 
             const origFetch = window.fetch;
             window.fetch = function (input, init = {}) {

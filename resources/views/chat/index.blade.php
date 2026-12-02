@@ -191,9 +191,10 @@
                     $peer = ! $conversation->is_group ? $conversation->users->firstWhere('id', '!=', $authUser->id) : null;
                 @endphp
                 <a href="{{ route('conversations.show', $conversation) }}"
+                   data-conv-id="{{ $conversation->id }}"
                    data-chat-title="{{ mb_strtolower($title) }}"
                    class="conversation-item flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition {{ $isActive ? 'bg-emerald-50/90 dark:bg-emerald-950/50' : '' }}">
-                    <div class="relative shrink-0">
+                    <div class="conv-avatar-wrap relative shrink-0">
                         @if ($peer && $peer->avatarUrl())
                             <img src="{{ $peer->avatarUrl() }}" alt="{{ $title }}" class="w-11 h-11 rounded-full object-cover">
                         @else
@@ -325,25 +326,41 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                         </svg>
                     </a>
-                    @if ($directPeer && $directPeer->avatarUrl())
-                        <img src="{{ $directPeer->avatarUrl() }}" alt="{{ $activeTitle }}" class="w-10 h-10 rounded-full object-cover shrink-0">
-                    @else
-                        <div class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center font-semibold text-sm {{ $activeConversation->is_group ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700' }}">
-                            {{ $initials($activeTitle) }}
+                    <button type="button" id="chat-header-profile-btn"
+                        @if ($directPeer)
+                            data-name="{{ $directPeer->name }}"
+                            data-email="{{ $directPeer->email }}"
+                            data-avatar="{{ $directPeer->avatarUrl() ?? '' }}"
+                            data-last-seen="{{ $directPeer->lastSeenLabel() }}"
+                            data-status="{{ $directPeer->status_text ?? '' }}"
+                            data-bio="{{ $directPeer->bio ?? '' }}"
+                            onclick="openContactProfileFromBtn(this)"
+                        @elseif ($activeConversation->is_group)
+                            onclick="openModal('group-info-modal')"
+                        @endif
+                        class="flex items-center gap-3 min-w-0 text-left group">
+                        <span id="chat-header-avatar-wrap" class="shrink-0">
+                        @if ($directPeer && $directPeer->avatarUrl())
+                            <img src="{{ $directPeer->avatarUrl() }}" alt="{{ $activeTitle }}" class="w-10 h-10 rounded-full object-cover shrink-0 ring-2 ring-transparent group-hover:ring-emerald-400 transition">
+                        @else
+                            <div class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center font-semibold text-sm {{ $activeConversation->is_group ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700' }}">
+                                {{ $initials($activeTitle) }}
+                            </div>
+                        @endif
+                        </span>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100 truncate group-hover:text-emerald-600 transition">{{ $activeTitle }}</h2>
+                            @php
+                                $defaultSub = $activeConversation->is_group
+                                    ? $activeConversation->users->count() . ' members • ' . $activeConversation->users->pluck('name')->join(', ')
+                                    : ($directPeer ? $directPeer->lastSeenLabel() . ($directPeer->status_text ? ' • ' . $directPeer->status_text : '') : 'Private conversation');
+                            @endphp
+                            <p id="chat-subtitle" class="text-xs {{ (!$activeConversation->is_group && $directPeer?->isOnline()) ? 'text-emerald-600 font-medium' : 'text-slate-500 dark:text-slate-400' }} truncate"
+                               data-default-subtitle="{{ $defaultSub }}">
+                                {{ $defaultSub }}
+                            </p>
                         </div>
-                    @endif
-                    <div class="min-w-0">
-                        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{{ $activeTitle }}</h2>
-                        @php
-                            $defaultSub = $activeConversation->is_group
-                                ? $activeConversation->users->count() . ' members • ' . $activeConversation->users->pluck('name')->join(', ')
-                                : ($directPeer ? $directPeer->lastSeenLabel() . ($directPeer->status_text ? ' • ' . $directPeer->status_text : '') : 'Private conversation');
-                        @endphp
-                        <p id="chat-subtitle" class="text-xs {{ (!$activeConversation->is_group && $directPeer?->isOnline()) ? 'text-emerald-600 font-medium' : 'text-slate-500 dark:text-slate-400' }} truncate"
-                           data-default-subtitle="{{ $defaultSub }}">
-                            {{ $defaultSub }}
-                        </p>
-                    </div>
+                    </button>
                 </div>
 
                 <div class="flex items-center gap-0.5 shrink-0 relative">
@@ -488,7 +505,7 @@
             </div>
 
             <!-- Messages Feed -->
-            <div id="messages-container" class="flex-1 overflow-y-auto chat-scroll px-4 md:px-8 py-5 space-y-2.5">
+            <div id="messages-container" class="flex-1 overflow-y-auto chat-scroll px-4 md:px-8 py-6 space-y-3.5">
                 @foreach ($polls as $poll)
                     @php
                         $totalVotes = $poll->options->sum(fn ($o) => $o->votes->count());
@@ -600,26 +617,28 @@
                                 <p class="message-body hidden"></p>
                             @endif
 
-                            <div class="mt-1 flex flex-wrap items-center justify-end gap-1.5 text-[10px] {{ $isOwn ? 'text-emerald-100' : 'text-slate-400' }}">
-                                <div class="opacity-85 md:opacity-0 md:group-hover:opacity-100 transition flex flex-wrap items-center gap-1 mr-1">
-                                    @foreach (['👍','❤️','😂'] as $quickEmoji)
-                                        <button type="button" onclick="toggleReaction({{ $message->id }}, '{{ $quickEmoji }}')" class="hover:scale-125 transition">{{ $quickEmoji }}</button>
-                                    @endforeach
-                                    <button type="button" onclick="startReply({{ $message->id }})" class="hover:underline ml-1">Reply</button>
-                                    <button type="button" onclick="openForwardModal({{ $message->id }})" class="hover:underline">Forward</button>
-                                    <button type="button" onclick="togglePinMessage({{ $message->id }})" class="hover:underline">{{ $message->is_pinned ? 'Unpin' : 'Pin' }}</button>
-                                    <button type="button" onclick="toggleStarMessage({{ $message->id }}, this)" class="hover:underline">{{ $isStarred ? '★' : '☆' }}</button>
-                                    @if (!$isOwn)
-                                        <button type="button" onclick="openReportModal({{ $message->user_id }}, {{ $message->id }})" class="hover:underline text-amber-500">Report</button>
-                                    @endif
-                                    @can('update', $message)
-                                        <button type="button" onclick="openEditModal({{ $message->id }})" class="hover:underline">Edit</button>
-                                    @endcan
-                                    @can('delete', $message)
-                                        <button type="button" onclick="openDeleteModal({{ $message->id }})" class="hover:underline {{ $isOwn ? 'text-red-200' : 'text-red-500' }}">Delete</button>
-                                    @endcan
-                                </div>
+                            <!-- Floating Action Pill -->
+                            <div class="hidden group-hover:flex items-center gap-1 absolute -top-4 {{ $isOwn ? 'right-2' : 'left-2' }} bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-2 py-0.5 shadow-md text-[11px] text-slate-600 dark:text-slate-300 z-10">
+                                @foreach (['👍','❤️','😂'] as $quickEmoji)
+                                    <button type="button" onclick="toggleReaction({{ $message->id }}, '{{ $quickEmoji }}')" class="hover:scale-125 transition px-0.5">{{ $quickEmoji }}</button>
+                                @endforeach
+                                <span class="w-px h-3 bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+                                <button type="button" onclick="startReply({{ $message->id }})" class="hover:text-emerald-600 px-1 font-medium">Reply</button>
+                                <button type="button" onclick="openForwardModal({{ $message->id }})" class="hover:text-emerald-600 px-1 font-medium">Forward</button>
+                                <button type="button" onclick="togglePinMessage({{ $message->id }})" class="hover:text-emerald-600 px-1">{{ $message->is_pinned ? 'Unpin' : 'Pin' }}</button>
+                                <button type="button" onclick="toggleStarMessage({{ $message->id }}, this)" class="hover:text-amber-500 px-1">{{ $isStarred ? '★' : '☆' }}</button>
+                                @if (!$isOwn)
+                                    <button type="button" onclick="openReportModal({{ $message->user_id }}, {{ $message->id }})" class="hover:text-amber-600 px-1">Report</button>
+                                @endif
+                                @can('update', $message)
+                                    <button type="button" onclick="openEditModal({{ $message->id }})" class="hover:text-emerald-600 px-1">Edit</button>
+                                @endcan
+                                @can('delete', $message)
+                                    <button type="button" onclick="openDeleteModal({{ $message->id }})" class="hover:text-red-600 px-1">Delete</button>
+                                @endcan
+                            </div>
 
+                            <div class="mt-1 flex items-center justify-end gap-1.5 text-[10px] {{ $isOwn ? 'text-emerald-100/90' : 'text-slate-400' }}">
                                 @if ($message->is_pinned)
                                     <span title="Pinned">📌</span>
                                 @endif
@@ -772,6 +791,16 @@
                 @endif
             </footer>
         @else
+            @if (session('status'))
+                <div class="bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800 px-6 py-2 text-xs text-emerald-800 dark:text-emerald-200">
+                    {{ session('status') }}
+                </div>
+            @endif
+            @if ($errors->any())
+                <div class="bg-red-50 dark:bg-red-950/60 border-b border-red-200 dark:border-red-800 px-6 py-2 text-xs text-red-700 dark:text-red-200">
+                    {{ $errors->first() }}
+                </div>
+            @endif
             <!-- Empty Welcome State -->
             <div class="flex-1 flex flex-col items-center justify-center text-center p-8">
                 <div class="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 flex items-center justify-center mb-4 shadow-xs">
@@ -805,12 +834,18 @@
             <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">Settings & Profile</h3>
             <button type="button" onclick="closeModal('profile-modal')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
         </div>
-        <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="space-y-4">
+        <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="space-y-4" onsubmit="const b=this.querySelector('button[type=submit]'); b.disabled=true; b.textContent='Saving...';">
             @csrf
             @method('PATCH')
             <div>
-                <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Profile Picture</label>
-                <input type="file" name="avatar" accept="image/*" class="w-full text-xs text-slate-600 dark:text-slate-300">
+                <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">Profile Picture</label>
+                <div class="flex items-center gap-3">
+                    <img id="profile-avatar-preview" src="{{ $authUser->avatarUrl() ?: '' }}" alt=""
+                        class="{{ $authUser->avatarUrl() ? '' : 'hidden' }} w-12 h-12 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0">
+                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/gif,image/webp"
+                        onchange="if(this.files[0]){ const p=document.getElementById('profile-avatar-preview'); p.src=URL.createObjectURL(this.files[0]); p.classList.remove('hidden'); }"
+                        class="w-full text-xs text-slate-600 dark:text-slate-300">
+                </div>
             </div>
             <div>
                 <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Display Name</label>
@@ -1254,6 +1289,42 @@
     </div>
 </div>
 
+<!-- WhatsApp-Style Contact DP & Info Modal -->
+<div id="contact-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs px-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div class="relative bg-gradient-to-br from-emerald-600 to-slate-800 px-6 pt-8 pb-6 text-center text-white">
+            <button type="button" onclick="closeModal('contact-profile-modal')" class="absolute top-3 right-4 text-white/80 hover:text-white text-xl">&times;</button>
+            <img id="cp-avatar-img" src="" alt="" class="hidden w-28 h-28 rounded-full object-cover mx-auto ring-4 ring-white/30 shadow-lg cursor-pointer hover:scale-105 transition" onclick="openDpLightbox(this.src)">
+            <div id="cp-avatar-initials" class="w-24 h-24 rounded-full bg-white/20 text-white text-2xl font-bold flex items-center justify-center mx-auto ring-4 ring-white/20"></div>
+            <h3 id="cp-name" class="mt-3 text-lg font-bold"></h3>
+            <p id="cp-last-seen" class="text-xs text-emerald-100 mt-0.5"></p>
+        </div>
+        <div class="p-5 space-y-3 text-xs">
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2.5">
+                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">About / Status</p>
+                <p id="cp-status" class="text-slate-800 dark:text-slate-200 mt-0.5"></p>
+            </div>
+            <div id="cp-bio-box" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2.5">
+                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Bio</p>
+                <p id="cp-bio" class="text-slate-800 dark:text-slate-200 mt-0.5"></p>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2.5">
+                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Email</p>
+                <p id="cp-email" class="text-slate-800 dark:text-slate-200 mt-0.5"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Fullscreen DP Lightbox Modal -->
+<div id="dp-lightbox-modal" onclick="if(event.target === this) closeModal('dp-lightbox-modal')" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 backdrop-blur-xs p-4">
+    <button type="button" onclick="closeModal('dp-lightbox-modal')" aria-label="Close image"
+        class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-2xl flex items-center justify-center transition">
+        &times;
+    </button>
+    <img id="dp-lightbox-img" src="" alt="Profile Picture" class="max-h-[85vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl">
+</div>
+
 <!-- Report Modal -->
 <div id="report-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs px-4">
     <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 p-6">
@@ -1310,6 +1381,58 @@ document.getElementById('new-chat-search')?.addEventListener('input', (e) => {
     document.querySelectorAll('.new-chat-contact-row').forEach((row) => {
         row.style.display = (row.dataset.search || '').includes(q) ? 'block' : 'none';
     });
+});
+
+function openDpLightbox(src) {
+    if (!src) return;
+    document.getElementById('dp-lightbox-img').src = src;
+    openModal('dp-lightbox-modal');
+}
+
+function openContactProfileFromBtn(btn) {
+    openContactProfile(
+        btn.dataset.name,
+        btn.dataset.email,
+        btn.dataset.avatar || null,
+        btn.dataset.lastSeen,
+        btn.dataset.status || null,
+        btn.dataset.bio || null
+    );
+}
+
+function openContactProfile(name, email, avatarUrl, lastSeen, statusText, bio) {
+    document.getElementById('cp-name').textContent = name || '';
+    document.getElementById('cp-email').textContent = email || '';
+    document.getElementById('cp-last-seen').textContent = lastSeen || '';
+    document.getElementById('cp-status').textContent = statusText || 'Hey there! I am using PulseChat.';
+    const bioBox = document.getElementById('cp-bio-box');
+    if (bio) {
+        document.getElementById('cp-bio').textContent = bio;
+        bioBox.classList.remove('hidden');
+    } else {
+        bioBox.classList.add('hidden');
+    }
+    const img = document.getElementById('cp-avatar-img');
+    const init = document.getElementById('cp-avatar-initials');
+    if (avatarUrl) {
+        img.src = avatarUrl;
+        img.classList.remove('hidden');
+        init.classList.add('hidden');
+    } else {
+        img.classList.add('hidden');
+        init.textContent = (name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+        init.classList.remove('hidden');
+    }
+    openModal('contact-profile-modal');
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        ['sidebar-menu', 'chat-more-menu', 'notifications-panel', 'emoji-picker'].forEach((id) => {
+            document.getElementById(id)?.classList.add('hidden');
+        });
+        ['profile-modal', 'contact-profile-modal', 'dp-lightbox-modal', 'direct-chat-modal', 'group-chat-modal', 'contacts-modal', 'poll-modal', 'forward-modal', 'edit-message-modal', 'delete-message-modal', 'report-modal', 'story-create-modal', 'story-viewer-modal', 'group-info-modal'].forEach(closeModal);
+    }
 });
 
 function toggleTheme() {
@@ -1435,31 +1558,31 @@ document.getElementById('chat-search')?.addEventListener('input', (e) => {
     }, 300);
 });
 
-// Global incoming call detector across any PulseChat page
+// Global incoming call detector only when not inside an active conversation
+@if (!$activeConversation)
 setInterval(async () => {
+    if (document.hidden) return;
     try {
-        const activeConvId = {{ $activeConversation?->id ?? 'null' }};
         const res = await fetch('/calls/incoming', { headers: { 'Accept': 'application/json' } });
         if (!res.ok) return;
         const data = await res.json();
         const call = data.call;
         if (!call) return;
 
-        if (activeConvId !== Number(call.conversation_id)) {
-            const modal = document.getElementById('call-modal');
-            if (modal && modal.classList.contains('hidden')) {
-                openModal('call-modal');
-                document.getElementById('call-status').textContent = `Incoming ${call.is_video ? 'Video' : 'Voice'} Call from ${call.from_name}`;
-                document.getElementById('incoming-call-actions').innerHTML = `
-                    <a href="/conversations/${call.conversation_id}" class="px-5 py-2 rounded-full bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700">Open Chat to Answer</a>
-                    <button type="button" onclick="closeModal('call-modal')" class="px-5 py-2 rounded-full bg-slate-700 text-xs font-semibold text-white hover:bg-slate-600">Dismiss</button>
-                `;
-                document.getElementById('incoming-call-actions').classList.remove('hidden');
-                document.getElementById('active-call-actions').classList.add('hidden');
-            }
+        const modal = document.getElementById('call-modal');
+        if (modal && modal.classList.contains('hidden')) {
+            openModal('call-modal');
+            document.getElementById('call-status').textContent = `Incoming ${call.is_video ? 'Video' : 'Voice'} Call from ${call.from_name}`;
+            document.getElementById('incoming-call-actions').innerHTML = `
+                <a href="/conversations/${call.conversation_id}" class="px-5 py-2 rounded-full bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700">Open Chat to Answer</a>
+                <button type="button" onclick="closeModal('call-modal')" class="px-5 py-2 rounded-full bg-slate-700 text-xs font-semibold text-white hover:bg-slate-600">Dismiss</button>
+            `;
+            document.getElementById('incoming-call-actions').classList.remove('hidden');
+            document.getElementById('active-call-actions').classList.add('hidden');
         }
     } catch (_) {}
-}, 3000);
+}, 5000);
+@endif
 </script>
 
 @if ($activeConversation)
@@ -1583,21 +1706,22 @@ setInterval(async () => {
                 ${replyBlock}
                 ${attachmentBlock}
                 ${msg.body ? `<p class="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words message-body">${escapeHtml(msg.body)}</p>` : '<p class="message-body hidden"></p>'}
-                <div class="mt-1 flex flex-wrap items-center justify-end gap-1.5 text-[10px] ${metaClass}">
-                    <div class="opacity-85 md:opacity-0 md:group-hover:opacity-100 transition flex flex-wrap items-center gap-1 mr-1">
-                        <button type="button" onclick="toggleReaction(${msg.id}, '👍')" class="hover:scale-125 transition">👍</button>
-                        <button type="button" onclick="toggleReaction(${msg.id}, '❤️')" class="hover:scale-125 transition">❤️</button>
-                        <button type="button" onclick="toggleReaction(${msg.id}, '😂')" class="hover:scale-125 transition">😂</button>
-                        <button type="button" onclick="startReply(${msg.id})" class="hover:underline ml-1">Reply</button>
-                        <button type="button" onclick="openForwardModal(${msg.id})" class="hover:underline">Forward</button>
-                        <button type="button" onclick="togglePinMessage(${msg.id})" class="hover:underline">Pin</button>
-                        <button type="button" onclick="toggleStarMessage(${msg.id}, this)" class="hover:underline">☆</button>
-                        ${!isOwn ? `<button type="button" onclick="openReportModal(${msg.user_id}, ${msg.id})" class="hover:underline text-amber-500">Report</button>` : ''}
-                        ${isOwn ? `
-                            <button type="button" onclick="openEditModal(${msg.id})" class="hover:underline">Edit</button>
-                            <button type="button" onclick="openDeleteModal(${msg.id})" class="hover:underline text-red-200">Delete</button>
-                        ` : ''}
-                    </div>
+                <div class="hidden group-hover:flex items-center gap-1 absolute -top-4 ${isOwn ? 'right-2' : 'left-2'} bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-2 py-0.5 shadow-md text-[11px] text-slate-600 dark:text-slate-300 z-10">
+                    <button type="button" onclick="toggleReaction(${msg.id}, '👍')" class="hover:scale-125 transition px-0.5">👍</button>
+                    <button type="button" onclick="toggleReaction(${msg.id}, '❤️')" class="hover:scale-125 transition px-0.5">❤️</button>
+                    <button type="button" onclick="toggleReaction(${msg.id}, '😂')" class="hover:scale-125 transition px-0.5">😂</button>
+                    <span class="w-px h-3 bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+                    <button type="button" onclick="startReply(${msg.id})" class="hover:text-emerald-600 px-1 font-medium">Reply</button>
+                    <button type="button" onclick="openForwardModal(${msg.id})" class="hover:text-emerald-600 px-1 font-medium">Forward</button>
+                    <button type="button" onclick="togglePinMessage(${msg.id})" class="hover:text-emerald-600 px-1">Pin</button>
+                    <button type="button" onclick="toggleStarMessage(${msg.id}, this)" class="hover:text-amber-500 px-1">☆</button>
+                    ${!isOwn ? `<button type="button" onclick="openReportModal(${msg.user_id}, ${msg.id})" class="hover:text-amber-600 px-1">Report</button>` : ''}
+                    ${isOwn ? `
+                        <button type="button" onclick="openEditModal(${msg.id})" class="hover:text-emerald-600 px-1">Edit</button>
+                        <button type="button" onclick="openDeleteModal(${msg.id})" class="hover:text-red-600 px-1">Delete</button>
+                    ` : ''}
+                </div>
+                <div class="mt-1 flex items-center justify-end gap-1.5 text-[10px] ${metaClass}">
                     ${msg.edited_at ? '<span class="edited-label italic">edited</span>' : ''}
                     <span>${escapeHtml(msg.time_formatted || '')}</span>
                     ${isOwn ? '<span class="read-receipt font-bold text-emerald-200/80" title="Sent">✓</span>' : ''}
@@ -2052,6 +2176,31 @@ setInterval(async () => {
             });
             updateReadReceipts(data.other_last_read_at, data.delivered_ids);
 
+            // Live sync peer DP & profile details without page refresh
+            if (!isGroupChat && data.peer_avatar_url !== undefined) {
+                const profileBtn = document.getElementById('chat-header-profile-btn');
+                const currentAvatar = profileBtn?.dataset.avatar || '';
+                const newAvatar = data.peer_avatar_url || '';
+                if (profileBtn) {
+                    profileBtn.dataset.avatar = newAvatar;
+                    if (data.peer_name) profileBtn.dataset.name = data.peer_name;
+                    if (data.peer_last_seen) profileBtn.dataset.lastSeen = data.peer_last_seen;
+                    if (data.peer_status !== undefined) profileBtn.dataset.status = data.peer_status || '';
+                    if (data.peer_bio !== undefined) profileBtn.dataset.bio = data.peer_bio || '';
+                }
+                if (newAvatar && newAvatar !== currentAvatar) {
+                    const headerWrap = document.getElementById('chat-header-avatar-wrap');
+                    if (headerWrap) {
+                        headerWrap.innerHTML = `<img src="${escapeHtml(newAvatar)}" alt="" class="w-10 h-10 rounded-full object-cover shrink-0 ring-2 ring-transparent group-hover:ring-emerald-400 transition">`;
+                    }
+                    const sideWrap = document.querySelector(`[data-conv-id="${conversationId}"] .conv-avatar-wrap`);
+                    if (sideWrap) {
+                        const dot = sideWrap.querySelector('span')?.outerHTML || '';
+                        sideWrap.innerHTML = `<img src="${escapeHtml(newAvatar)}" alt="" class="w-11 h-11 rounded-full object-cover">${dot}`;
+                    }
+                }
+            }
+
             if (data.typing_users && data.typing_users.length > 0) {
                 subtitleEl.textContent = data.typing_users.join(', ') + ' is typing...';
                 subtitleEl.classList.remove('text-slate-500');
@@ -2071,18 +2220,11 @@ setInterval(async () => {
                 subtitleEl.classList.remove('text-emerald-600', 'font-medium');
             }
 
-            // Poll WebRTC call signals
-            const sigRes = await fetch(`/conversations/${conversationId}/call-signal`, {
-                headers: { 'Accept': 'application/json' },
-            });
-            if (sigRes.ok) {
-                const sigData = await sigRes.json();
-                for (const sig of (sigData.signals || [])) {
-                    handleCallSignal(sig);
-                }
+            for (const sig of (data.call_signals || [])) {
+                handleCallSignal(sig);
             }
         } catch (_) {}
-    }, 2500);
+    }, 3500);
 
     // WebRTC Voice/Video Call Signaling
     let peerConn = null;
