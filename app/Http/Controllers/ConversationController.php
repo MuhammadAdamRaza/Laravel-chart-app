@@ -10,6 +10,7 @@ use App\Services\ChatService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -113,11 +114,13 @@ class ConversationController extends Controller
         $polls = $conversation->polls()->with(['user:id,name', 'options.votes'])->get();
         $starredIds = $user->starredMessages()->pluck('messages.id');
 
-        $otherLastReadAt = $conversation->users
+        $rawLastReadAt = $conversation->users
             ->where('id', '!=', $user->id)
             ->pluck('pivot.last_read_at')
             ->filter()
             ->max();
+
+        $otherLastReadAt = $rawLastReadAt ? Carbon::parse($rawLastReadAt) : null;
 
         $directPeer = ! $conversation->is_group
             ? $conversation->users->firstWhere('id', '!=', $user->id)

@@ -537,7 +537,7 @@
                             $createdAt?->isYesterday() => 'Yesterday',
                             default => $createdAt?->format('M j, Y') ?? '',
                         };
-                        $isRead = $isOwn && $otherLastReadAt && $createdAt && $otherLastReadAt->greaterThanOrEqualTo($createdAt);
+                        $isRead = $isOwn && $otherLastReadAt && $createdAt && \Illuminate\Support\Carbon::parse($otherLastReadAt)->greaterThanOrEqualTo($createdAt);
                         $groupedReactions = $message->reactions->groupBy('emoji');
                         $isStarred = $starredIds->contains($message->id);
                     @endphp

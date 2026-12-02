@@ -550,7 +550,8 @@ class ChatAppTest extends TestCase
             ->assertOk()
             ->assertJsonPath('messages.0.id', $msg1->id);
 
-        // Render all Blade pages cleanly
+        // Render all Blade pages cleanly (including when peer has read messages)
+        $this->actingAs($bob)->get(route('conversations.show', $dm))->assertOk();
         $stranger = User::factory()->create(['name' => 'StrangerUser', 'email' => 'stranger@example.com']);
         $this->actingAs($alice)->get('/conversations')
             ->assertOk()
