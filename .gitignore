@@ -20,6 +20,10 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/app/public/chat-attachments/
+/storage/app/public/avatars/
+/storage/app/public/stories/
+/database/*.sqlite
 /vendor
 _ide_helper.php
 Homestead.json

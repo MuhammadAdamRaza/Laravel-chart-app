@@ -1,58 +1,74 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# PulseChat
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A real-time, responsive messaging web application built with PHP 8.3, Laravel 13, MySQL, Tailwind CSS, and WebRTC.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Authentication & Security**
+  - Registration, sign-in, sign-out, password reset, and in-settings password change
+  - Strong password enforcement (`Password::min(8)->letters()->numbers()`) and rate-limited auth routes
+  - Optional Two-Factor Authentication (6-digit verification challenge)
+  - Multi-tab & multi-account support in a single browser (`?as=<user_id>`, `X-Tab-User`, account switcher)
+- **Chats, Groups, Broadcast Channels & Contacts**
+  - One-to-one direct chats, group chats, and one-way broadcast channels
+  - Group member management (add/remove/leave) and shareable invite links (`/join/{token}`)
+  - Pin, mute, and archive conversations per user
+  - Contacts directory (add/remove by email) and WhatsApp-style New Chat picker
+  - Export conversation history as `.txt`
+- **Messaging & Media**
+  - Reply/quote, forward, pin, star, edit, and policy-protected delete
+  - Emoji picker and toggleable emoji reactions
+  - `@mentions` with notifications (even in muted chats)
+  - Polls with live vote percentages
+  - Disappearing messages timer (`1h`, `24h`, `7d`) and scheduled messages
+  - Voice note recording (`MediaRecorder`), image/video/audio inline playback, drag-and-drop & clipboard paste uploads (20 MB limit, server-side MIME validation)
+  - 24-hour Stories strip and viewer
+- **Real-Time, Calls & Experience**
+  - Broadcasting (`MessageSent` event, private & `chat.online` presence channels) + live polling sync
+  - Live typing indicator, last-seen / online status, and 3-state delivery receipts (`Sent ✓`, `Delivered ✓✓`, `Read ✓✓`)
+  - WebRTC peer-to-peer voice & video calls with global incoming call alerts and call history tab
+  - Queued database notifications + browser desktop notifications
+  - User blocking and user/message reporting
+  - Responsive mobile/desktop UI with Dark Mode toggle
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3+
+- Composer
+- MySQL / MariaDB
 
-## Learning Laravel
+## Setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. Clone the repository and install dependencies:
+   ```bash
+   composer install
+   ```
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+2. Configure environment variables in `.env` (copy from `.env.example` if needed):
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=chat-app
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+3. Generate application key, link storage, and run migrations:
+   ```bash
+   php artisan key:generate
+   php artisan storage:link
+   php artisan migrate
+   ```
 
-## Agentic Development
+4. Start the development server (and queue worker for background notifications):
+   ```bash
+   php artisan serve
+   php artisan queue:work
+   ```
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Running Tests
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test
 ```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
