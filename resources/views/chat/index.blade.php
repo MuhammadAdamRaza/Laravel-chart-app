@@ -1080,13 +1080,13 @@
             <div>
                 <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">Add members</label>
                 <div class="max-h-40 overflow-y-auto space-y-1.5 rounded-xl border border-slate-200 dark:border-slate-700 p-2.5 bg-slate-50 dark:bg-slate-800">
-                    @forelse ($otherUsers as $other)
+                    @forelse ($directContacts as $other)
                         <label class="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
                             <input type="checkbox" name="user_ids[]" value="{{ $other->id }}" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                             <span>{{ $other->name }}</span>
                         </label>
                     @empty
-                        <p class="text-xs text-slate-400">No other users available yet.</p>
+                        <p class="text-xs text-slate-400">No saved contacts yet. Add contacts first.</p>
                     @endforelse
                 </div>
             </div>
@@ -1131,7 +1131,7 @@
         </div>
 
         @php
-            $nonMembers = $otherUsers->whereNotIn('id', $activeConversation->users->pluck('id'));
+            $nonMembers = $directContacts->whereNotIn('id', $activeConversation->users->pluck('id'));
         @endphp
         @if ($nonMembers->isNotEmpty())
             <form method="POST" action="{{ route('conversations.members.add', $activeConversation) }}" class="flex gap-2 pt-3 border-t border-slate-200 dark:border-slate-700">
