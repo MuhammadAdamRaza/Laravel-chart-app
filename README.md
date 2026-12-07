@@ -6,30 +6,30 @@ A real-time, responsive messaging web application built with PHP 8.3, Laravel 13
 
 - **Authentication & Security**
   - Registration, sign-in, sign-out, password reset, and in-settings password change
-  - Strong password enforcement (`Password::min(8)->letters()->numbers()`) and rate-limited auth routes
-  - Optional Two-Factor Authentication (6-digit verification challenge)
-  - Multi-tab & multi-account support in a single browser (`?as=<user_id>`, `X-Tab-User`, account switcher)
+  - Strong password enforcement (`Password::min(8)->letters()->numbers()`) and rate-limited auth/messaging routes
+  - Optional Two-Factor Authentication with hashed 6-digit codes sent via email notification
+  - Multi-tab & multi-account support in a single browser (`?as=<user_id>`, `X-Tab-User`, `sessionStorage` tab lock, account switcher)
 - **Chats, Groups, Broadcast Channels & Contacts**
   - One-to-one direct chats, group chats, and one-way broadcast channels
-  - Group member management (add/remove/leave) and shareable invite links (`/join/{token}`)
+  - Group admin authorization for managing members, invite links (`/join/{token}`), disappearing timers, and pinning
   - Pin, mute, and archive conversations per user
   - Contacts directory (add/remove by email) and WhatsApp-style New Chat picker
   - Export conversation history as `.txt`
 - **Messaging & Media**
-  - Reply/quote, forward, pin, star, edit, and policy-protected delete
-  - Emoji picker and toggleable emoji reactions
+  - Reply/quote, forward, pin, star, edit, and policy-protected delete (with orphan attachment cleanup)
+  - Emoji picker, toggleable emoji reactions, and mobile-friendly tap-to-reveal bubble actions
   - `@mentions` with notifications (even in muted chats)
-  - Polls with live vote percentages
-  - Disappearing messages timer (`1h`, `24h`, `7d`) and scheduled messages
-  - Voice note recording (`MediaRecorder`), image/video/audio inline playback, drag-and-drop & clipboard paste uploads (20 MB limit, server-side MIME validation)
+  - Polls with live vote percentages and visual progress bars
+  - Disappearing messages timer (`1h`, `24h`, `7d`) and scheduled messages (published & pruned via Laravel Scheduler)
+  - Voice note recording (`MediaRecorder`), image lightbox preview, video/audio inline playback, drag-and-drop & clipboard paste uploads (20 MB limit, server-side MIME validation)
   - 24-hour Stories strip and viewer
 - **Real-Time, Calls & Experience**
-  - Broadcasting (`MessageSent` event, private & `chat.online` presence channels) + live polling sync
+  - Broadcasting (`MessageSent` event, private & `chat.online` presence channels) + consolidated live polling sync
   - Live typing indicator, last-seen / online status, and 3-state delivery receipts (`Sent ✓`, `Delivered ✓✓`, `Read ✓✓`)
   - WebRTC peer-to-peer voice & video calls with global incoming call alerts and call history tab
   - Queued database notifications + browser desktop notifications
   - User blocking and user/message reporting
-  - Responsive mobile/desktop UI with Dark Mode toggle
+  - Polished glassmorphic responsive UI (mobile & desktop) with Dark Mode toggle, crisp SVG icons, and ambient auth screens
 
 ## Requirements
 
@@ -61,10 +61,11 @@ A real-time, responsive messaging web application built with PHP 8.3, Laravel 13
    php artisan migrate
    ```
 
-4. Start the development server (and queue worker for background notifications):
+4. Start the development server, queue worker, and scheduler:
    ```bash
    php artisan serve
    php artisan queue:work
+   php artisan schedule:work
    ```
 
 ## Running Tests
