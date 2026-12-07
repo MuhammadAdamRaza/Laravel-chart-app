@@ -10,6 +10,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            return;
+        }
+
         $ali = User::firstOrCreate(
             ['email' => 'ali@example.com'],
             ['name' => 'Ali', 'password' => 'password']

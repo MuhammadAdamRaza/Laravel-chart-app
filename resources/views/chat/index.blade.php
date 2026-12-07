@@ -185,7 +185,7 @@
                     $isActive = $activeConversation && $activeConversation->id === $conversation->id;
                     $title = $conversation->displayNameFor($authUser);
                     $latest = $conversation->latestMessage;
-                    $unreadCount = $isActive ? 0 : $conversation->unreadCountFor($authUser);
+                    $unreadCount = $isActive ? 0 : ($unreadCounts[$conversation->id] ?? 0);
                     $isPinnedChat = (bool) ($conversation->pivot->is_pinned ?? false);
                     $isMutedChat = (bool) ($conversation->pivot->is_muted ?? false);
                     $peer = ! $conversation->is_group ? $conversation->users->firstWhere('id', '!=', $authUser->id) : null;
@@ -1346,6 +1346,12 @@
 <script>
 const globalCsrf = document.querySelector('meta[name="csrf-token"]').content;
 
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text ?? '';
+    return div.innerHTML;
+}
+
 function syncThemeIcon() {
     const isDark = document.documentElement.classList.contains('dark');
     const icon = document.getElementById('theme-icon');
@@ -1545,12 +1551,12 @@ document.getElementById('chat-search')?.addEventListener('input', (e) => {
             resultsBox.innerHTML = '<p class="px-3 py-2 text-[11px] text-slate-400">No matching messages.</p>';
         } else {
             resultsBox.innerHTML = data.results.map((r) => `
-                <a href="/conversations/${r.conversation_id}" class="block px-3 py-2 hover:bg-white dark:hover:bg-slate-700 transition">
+                <a href="/conversations/${Number(r.conversation_id)}" class="block px-3 py-2 hover:bg-white dark:hover:bg-slate-700 transition">
                     <div class="flex justify-between text-[11px]">
-                        <span class="font-semibold text-emerald-700 dark:text-emerald-400">${r.conversation_title}</span>
-                        <span class="text-slate-400">${r.time_formatted || ''}</span>
+                        <span class="font-semibold text-emerald-700 dark:text-emerald-400">${escapeHtml(r.conversation_title)}</span>
+                        <span class="text-slate-400">${escapeHtml(r.time_formatted || '')}</span>
                     </div>
-                    <p class="text-xs text-slate-600 dark:text-slate-300 truncate">${r.sender_name}: ${r.body}</p>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 truncate">${escapeHtml(r.sender_name)}: ${escapeHtml(r.body)}</p>
                 </a>
             `).join('');
         }

@@ -422,7 +422,8 @@ class ChatAppTest extends TestCase
             ->assertOk()
             ->assertSee('Self-destructing note');
 
-        // Two-factor authentication
+        // Two-factor authentication (hashed code sent via TwoFactorCodeNotification)
+        Notification::fake();
         $this->actingAs($alice)->post(route('profile.two-factor'))->assertRedirect();
         $this->assertTrue($alice->fresh()->two_factor_enabled);
 
@@ -434,8 +435,20 @@ class ChatAppTest extends TestCase
 
         $this->assertGuest();
 
-        $code = $alice->fresh()->two_factor_code;
-        $this->post(route('two-factor.verify'), ['code' => $code])
+        $hashedCode = $alice->fresh()->two_factor_code;
+        $this->assertNotEquals(6, strlen($hashedCode)); // Stored hashed, not plaintext
+
+        $capturedCode = null;
+        Notification::assertSentTo($alice, \App\Notifications\TwoFactorCodeNotification::class, function ($notification) use ($alice, &$capturedCode) {
+            $mail = $notification->toMail($alice);
+            if (preg_match('/(\d{6})/', implode(' ', $mail->introLines), $m)) {
+                $capturedCode = $m[1];
+            }
+
+            return true;
+        });
+
+        $this->post(route('two-factor.verify'), ['code' => $capturedCode])
             ->assertRedirect();
 
         $this->assertAuthenticatedAs($alice);

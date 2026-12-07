@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Notifications\TwoFactorCodeNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -45,11 +46,11 @@ class AuthController extends Controller
 
             $code = (string) random_int(100000, 999999);
             $user->forceFill([
-                'two_factor_code' => $code,
+                'two_factor_code' => Hash::make($code),
                 'two_factor_expires_at' => now()->addMinutes(10),
             ])->save();
 
-            Log::info("2FA verification code for {$user->email}: {$code}");
+            $user->notify(new TwoFactorCodeNotification($code));
 
             $request->session()->put('2fa:user_id', $user->id);
             $request->session()->put('2fa:remember', $remember);
@@ -127,7 +128,7 @@ class AuthController extends Controller
         $userId = $request->session()->get('2fa:user_id');
         $user = $userId ? User::find($userId) : null;
 
-        if (! $user || ! $user->two_factor_code || $user->two_factor_expires_at?->isPast() || $user->two_factor_code !== $request->input('code')) {
+        if (! $user || ! $user->two_factor_code || $user->two_factor_expires_at?->isPast() || ! Hash::check($request->input('code'), $user->two_factor_code)) {
             return back()->withErrors(['code' => 'Invalid or expired verification code.']);
         }
 

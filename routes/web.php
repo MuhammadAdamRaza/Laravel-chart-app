@@ -54,7 +54,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/conversations/{conversation}/disappearing', [ConversationController::class, 'updateDisappearingTimer'])->name('conversations.disappearing');
         Route::post('/conversations/{conversation}/invite', [ConversationController::class, 'generateInviteLink'])->name('conversations.invite');
         Route::post('/conversations/{conversation}/polls', [PollController::class, 'store'])->name('polls.store');
-        Route::post('/conversations/{conversation}/call-signal', [CallController::class, 'signal'])->name('calls.signal');
+        Route::post('/conversations/{conversation}/call-signal', [CallController::class, 'signal'])->middleware('throttle:60,1')->name('calls.signal');
         Route::get('/conversations/{conversation}/call-signal', [CallController::class, 'poll'])->name('calls.poll');
         Route::post('/conversations/{conversation}/pin', [ConversationController::class, 'togglePin'])->name('conversations.pin');
         Route::post('/conversations/{conversation}/mute', [ConversationController::class, 'toggleMute'])->name('conversations.mute');
@@ -62,13 +62,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/conversations/{conversation}/members', [ConversationController::class, 'addMember'])->name('conversations.members.add');
         Route::delete('/conversations/{conversation}/members/{member}', [ConversationController::class, 'removeMember'])->name('conversations.members.remove');
         Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index'])->name('messages.index');
-        Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])->name('messages.store');
-        Route::post('/conversations/{conversation}/typing', [MessageController::class, 'typing'])->name('conversations.typing');
+        Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])->middleware('throttle:60,1')->name('messages.store');
+        Route::post('/conversations/{conversation}/typing', [MessageController::class, 'typing'])->middleware('throttle:60,1')->name('conversations.typing');
     });
 
     Route::patch('/messages/{message}', [MessageController::class, 'update'])->name('messages.update');
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
-    Route::post('/messages/{message}/reactions', [MessageController::class, 'toggleReaction'])->name('messages.reactions');
+    Route::post('/messages/{message}/reactions', [MessageController::class, 'toggleReaction'])->middleware('throttle:60,1')->name('messages.reactions');
     Route::post('/messages/{message}/forward', [MessageController::class, 'forward'])->name('messages.forward');
     Route::post('/messages/{message}/pin', [MessageController::class, 'togglePin'])->name('messages.pin');
     Route::post('/messages/{message}/star', [MessageController::class, 'toggleStar'])->name('messages.star');

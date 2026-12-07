@@ -175,7 +175,12 @@ class MessageController extends Controller
         Gate::authorize('delete', $message);
 
         $conversationId = $message->conversation_id;
+        $attachmentPath = $message->attachment_path;
         $message->delete();
+
+        if ($attachmentPath && ! Message::where('attachment_path', $attachmentPath)->exists()) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($attachmentPath);
+        }
 
         if ($request->expectsJson()) {
             return response()->json(['deleted' => true]);
