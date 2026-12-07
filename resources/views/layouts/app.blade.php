@@ -17,19 +17,38 @@
     </script>
     <style>
         body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; }
-        .chat-scroll::-webkit-scrollbar { width: 6px; }
+        .chat-scroll { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.38) transparent; }
+        .chat-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .chat-scroll::-webkit-scrollbar-track { background: transparent; }
-        .chat-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.38); border-radius: 9999px; }
         .chat-scroll::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
         .chat-wallpaper {
-            background-color: #f0f4f8;
-            background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
-            background-size: 20px 20px;
+            background-color: #eef2f6;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(14, 165, 233, 0.05) 0px, transparent 50%),
+                radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 22px 22px;
         }
         .dark .chat-wallpaper {
-            background-color: #0b141a;
-            background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-color: #0b1219;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.07) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(15, 23, 42, 0.5) 0px, transparent 50%),
+                radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 22px 22px;
         }
+        @keyframes bubbleIn {
+            from { opacity: 0; transform: translateY(6px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .msg-animate { animation: bubbleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.96) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-card { animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        audio { border-radius: 9999px; }
     </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-emerald-500/20">
