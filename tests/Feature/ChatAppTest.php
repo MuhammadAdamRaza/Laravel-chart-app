@@ -569,7 +569,8 @@ class ChatAppTest extends TestCase
         $this->actingAs($alice)->get('/conversations')
             ->assertOk()
             ->assertSee('PulseChat')
-            ->assertViewHas('directContacts', fn ($c) => $c->contains('id', $bob->id) && ! $c->contains('id', $stranger->id));
+            ->assertInertia(fn ($page) => $page->component('Chat/Index')
+                ->where('directContacts', fn ($c) => collect($c)->contains('id', $bob->id) && ! collect($c)->contains('id', $stranger->id)));
         $this->actingAs($alice)->get(route('conversations.show', $dm))->assertOk()->assertSee('First message')->assertSee('Lunch?');
 
         $channel = Conversation::create([
@@ -583,7 +584,7 @@ class ChatAppTest extends TestCase
         $this->actingAs($bob)
             ->get(route('conversations.show', $channel))
             ->assertOk()
-            ->assertSee('only channel admins can send messages');
+            ->assertInertia(fn ($page) => $page->where('activeConversation.can_post_broadcast', false));
 
         $this->post('/logout');
         $this->get('/login')->assertOk();
@@ -618,7 +619,7 @@ class ChatAppTest extends TestCase
         $this->actingAs($alice)
             ->get(route('accounts.add'))
             ->assertOk()
-            ->assertSee('Add another account');
+            ->assertInertia(fn ($page) => $page->component('Auth/Login')->where('addingAccount', true));
 
         $this->post(route('accounts.add.store'), [
             'email' => $bob->email,
