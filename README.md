@@ -1,6 +1,6 @@
 # PulseChat
 
-A real-time, responsive messaging web application built with PHP 8.3, Laravel 13, MySQL, Tailwind CSS, and WebRTC.
+A real-time, responsive messaging web application built with PHP 8.3, Laravel 13, Inertia.js, Vue 3, Tailwind CSS v4, MySQL, and WebRTC.
 
 ## Features
 
@@ -25,16 +25,17 @@ A real-time, responsive messaging web application built with PHP 8.3, Laravel 13
   - 24-hour Stories strip and viewer
 - **Real-Time, Calls & Experience**
   - Broadcasting (`MessageSent` event, private & `chat.online` presence channels) + consolidated live polling sync
-  - Live typing indicator, last-seen / online status, and 3-state delivery receipts (`Sent ✓`, `Delivered ✓✓`, `Read ✓✓`)
+  - Live typing indicator (animated 3-dot bubble + header status), last-seen / online status, and 3-state delivery receipts (`Sent ✓`, `Delivered ✓✓`, `Read ✓✓`)
   - WebRTC peer-to-peer voice & video calls with global incoming call alerts and call history tab
   - Queued database notifications + browser desktop notifications
   - User blocking and user/message reporting
-  - Polished glassmorphic responsive UI (mobile & desktop) with Dark Mode toggle, crisp SVG icons, and ambient auth screens
+  - Polished glassmorphic Inertia + Vue 3 responsive UI (mobile & desktop) with smooth Vue transitions, Dark Mode toggle, crisp SVG icons, and ambient auth screens
 
 ## Requirements
 
 - PHP 8.3+
 - Composer
+- Node.js 20+ & npm
 - MySQL / MariaDB
 
 ## Setup
@@ -42,6 +43,8 @@ A real-time, responsive messaging web application built with PHP 8.3, Laravel 13
 1. Clone the repository and install dependencies:
    ```bash
    composer install
+   npm install
+   npm run build
    ```
 
 2. Configure environment variables in `.env` (copy from `.env.example` if needed):
