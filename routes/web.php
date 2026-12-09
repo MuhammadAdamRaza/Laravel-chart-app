@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/calls/incoming', [CallController::class, 'incoming'])->name('calls.incoming');
     Route::get('/join/{token}', [ConversationController::class, 'joinByInvite'])->name('conversations.join');
     Route::post('/stories', [StoryController::class, 'store'])->name('stories.store');
+    Route::post('/stories/{story}/view', [StoryController::class, 'view'])->name('stories.view');
     Route::delete('/stories/{story}', [StoryController::class, 'destroy'])->name('stories.destroy');
     Route::post('/contacts', [ContactController::class, 'store'])->name('contacts.store');
     Route::delete('/contacts/{contact}', [ContactController::class, 'destroy'])->name('contacts.destroy');

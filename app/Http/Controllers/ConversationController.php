@@ -296,7 +296,7 @@ class ConversationController extends Controller
             ->map(fn ($v) => (int) $v)
             ->all();
 
-        $stories = Story::with('user:id,name,avatar_path')
+        $stories = Story::with(['user:id,name,avatar_path', 'views:id,name,avatar_path'])
             ->where('expires_at', '>', now())
             ->latest('id')
             ->get();
@@ -516,6 +516,15 @@ class ConversationController extends Controller
                 'media_url' => $s->mediaUrl(),
                 'media_mime' => $s->media_mime,
                 'is_own' => $s->user_id === $user->id,
+                'views_count' => $s->user_id === $user->id ? $s->views->count() : 0,
+                'viewers' => $s->user_id === $user->id
+                    ? $s->views->map(fn ($v) => [
+                        'id' => $v->id,
+                        'name' => $v->name,
+                        'avatar_url' => $v->avatarUrl(),
+                        'viewed_at' => $v->pivot?->viewed_at ? Carbon::parse($v->pivot->viewed_at)->diffForHumans() : 'Just now',
+                    ])->values()
+                    : [],
             ])->values(),
             'contacts' => $sidebar['contacts']->map($mapContact)->values(),
             'directContacts' => $sidebar['directContacts']->map($mapContact)->values(),

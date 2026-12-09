@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Story;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -39,6 +40,21 @@ class StoryController extends Controller
         ]);
 
         return back()->with('status', 'Story posted for 24 hours.');
+    }
+
+    public function view(Request $request, Story $story): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($story->user_id !== $user->id) {
+            $story->views()->syncWithoutDetaching([
+                $user->id => ['viewed_at' => now()],
+            ]);
+        }
+
+        return response()->json([
+            'views_count' => $story->views()->count(),
+        ]);
     }
 
     public function destroy(Request $request, Story $story): RedirectResponse

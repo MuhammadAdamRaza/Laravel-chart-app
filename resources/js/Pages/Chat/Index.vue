@@ -520,6 +520,12 @@ function openHeaderProfile() {
 function openStoryViewer(story) {
     viewingStory.value = story;
     activeModal.value = 'story-viewer';
+    if (!story.is_own) {
+        fetch(`/stories/${story.id}/view`, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() },
+        }).catch(() => {});
+    }
 }
 
 // Messages state

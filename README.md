@@ -22,7 +22,7 @@ A real-time, responsive messaging web application built with PHP 8.3, Laravel 13
   - Polls with live vote percentages and visual progress bars
   - Disappearing messages timer (`1h`, `24h`, `7d`) and scheduled messages (published & pruned via Laravel Scheduler)
   - Voice note recording (`MediaRecorder`), image lightbox preview, video/audio inline playback, drag-and-drop & clipboard paste uploads (20 MB limit, server-side MIME validation)
-  - 24-hour Stories strip and viewer
+  - 24-hour Stories strip and viewer with WhatsApp-style view tracking ("Viewed by" list)
 - **Real-Time, Calls & Experience**
   - Broadcasting (`MessageSent` event, private & `chat.online` presence channels) + consolidated live polling sync
   - Live typing indicator (animated 3-dot bubble + header status), last-seen / online status, and 3-state delivery receipts (`Sent ✓`, `Delivered ✓✓`, `Read ✓✓`)

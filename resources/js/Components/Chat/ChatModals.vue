@@ -388,6 +388,38 @@
                 <img v-else-if="viewingStory.media_url" :src="viewingStory.media_url" class="max-h-[60vh] object-contain">
             </div>
             <p v-if="viewingStory.caption" class="p-4 text-sm text-slate-200 text-center">{{ viewingStory.caption }}</p>
+
+            <!-- WhatsApp-style Story Viewers (Owner Only) -->
+            <div v-if="viewingStory.is_own" class="border-t border-slate-800 bg-slate-900/95">
+                <button type="button" @click="showStoryViewers = !showStoryViewers"
+                    class="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-slate-300 hover:bg-slate-800/70 transition">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                        </svg>
+                        <span>Viewed by {{ viewingStory.views_count || 0 }}</span>
+                    </span>
+                    <svg :class="showStoryViewers ? 'rotate-180' : ''" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+                    </svg>
+                </button>
+                <div v-if="showStoryViewers" class="max-h-44 overflow-y-auto chat-scroll divide-y divide-slate-800 px-4 pb-3">
+                    <div v-for="v in (viewingStory.viewers || [])" :key="v.id" class="py-2 flex items-center justify-between gap-3 text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <img v-if="v.avatar_url" :src="v.avatar_url" class="w-7 h-7 rounded-full object-cover shrink-0">
+                            <div v-else class="w-7 h-7 rounded-full bg-emerald-600/30 text-emerald-300 font-semibold text-[11px] flex items-center justify-center shrink-0">
+                                {{ initials(v.name) }}
+                            </div>
+                            <span class="font-medium text-slate-200 truncate">{{ v.name }}</span>
+                        </div>
+                        <span class="text-[11px] text-slate-400 shrink-0">{{ v.viewed_at }}</span>
+                    </div>
+                    <p v-if="!viewingStory.viewers || viewingStory.viewers.length === 0" class="py-3 text-center text-xs text-slate-500">
+                        No views yet.
+                    </p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -565,6 +597,8 @@ function addContact() {
 
 const storyMedia = ref(null);
 const storyCaption = ref('');
+const showStoryViewers = ref(false);
+watch(() => props.viewingStory, () => { showStoryViewers.value = false; });
 function submitStory() {
     router.post('/stories', { media: storyMedia.value, caption: storyCaption.value }, {
         forceFormData: true,

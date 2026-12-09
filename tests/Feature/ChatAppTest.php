@@ -714,4 +714,31 @@ class ChatAppTest extends TestCase
             ->assertCreated();
         $this->assertNotEquals($stranger->id, $spoofRes->json('message.user_id'));
     }
+
+    public function test_story_tracks_who_viewed_it(): void
+    {
+        $alice = User::factory()->create(['name' => 'Alice Story']);
+        $bob = User::factory()->create(['name' => 'Bob Viewer']);
+
+        $this->actingAs($alice)->post(route('stories.store'), [
+            'caption' => 'My 24h update',
+        ])->assertRedirect();
+
+        $story = \App\Models\Story::firstOrFail();
+
+        // Bob views Alice's story
+        $this->actingAs($bob)
+            ->postJson(route('stories.view', $story))
+            ->assertOk()
+            ->assertJsonPath('views_count', 1);
+
+        // Alice sees Bob in her story's viewers list
+        $this->actingAs($alice)
+            ->get('/conversations')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('stories.0.views_count', 1)
+                ->where('stories.0.viewers.0.name', 'Bob Viewer')
+            );
+    }
 }
